@@ -1,0 +1,19 @@
+# configs/suites/vision_smoke.yaml — one evaluation suite
+name: vision_smoke
+kind: vision
+model:
+  adapter: dummy_color        # dummy_color | onnx
+  model_id: dummy_color_v1
+  # --- used only when adapter == onnx ---
+  onnx_path: models/model.onnx
+  input_size: [224, 224]
+  labels_path: models/labels.txt
+dataset:
+  images_dir: data/samples/images
+  labels_csv: data/samples/labels.csv
+repeats: 1                    # >1 enables the consistency metric in Phase 2
+thresholds:                   # consumed by the Phase 3 gate; harmless to carry now
+  min_accuracy: 0.90
+  max_accuracy_drop: 0.02
+  alpha: 0.05
+  max_psi: 0.25

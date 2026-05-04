@@ -1,0 +1,4 @@
+# configs/default.yaml — harness-level settings
+db_path: harness.db
+artifacts_dir: artifacts
+suites_dir: configs/suites
