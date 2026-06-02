@@ -1,44 +1,11 @@
-"""SQLite data-access layer — the only module that speaks SQL."""
+"""SQLite data-access layer — the only package that speaks SQL.
+Schema DDL lives in migrations.py; this module is the DAL only."""
 from __future__ import annotations
 
 import sqlite3
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS runs (
-    id          TEXT PRIMARY KEY,                 -- uuid4 hex
-    created_at  TEXT NOT NULL,                    -- UTC ISO-8601
-    suite       TEXT NOT NULL,                    -- e.g. 'vision_smoke'
-    model_id    TEXT NOT NULL,                    -- e.g. 'dummy_color_v1'
-    git_sha     TEXT,                             -- optional, set by CI in Phase 3
-    status      TEXT NOT NULL DEFAULT 'running',  -- running|completed|failed
-    duration_s  REAL,
-    config_json TEXT NOT NULL                     -- resolved suite-config snapshot (audit)
-);
-
-CREATE TABLE IF NOT EXISTS results (
-    run_id     TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
-    sample_id  TEXT NOT NULL,
-    expected   TEXT,
-    predicted  TEXT,
-    correct    INTEGER,       -- 1 correct, 0 wrong, NULL = sample errored
-    score      REAL,          -- model confidence (vision) / grade score (llm, Phase 2)
-    latency_ms REAL,
-    raw_json   TEXT,          -- full adapter output for auditability
-    PRIMARY KEY (run_id, sample_id)
-);
-
-CREATE TABLE IF NOT EXISTS metrics (
-    run_id TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
-    name   TEXT NOT NULL,     -- 'accuracy', 'n_samples', 'n_errors', 'mean_latency_ms', ...
-    value  REAL NOT NULL,
-    PRIMARY KEY (run_id, name)
-);
-
-CREATE INDEX IF NOT EXISTS idx_runs_suite_created ON runs (suite, created_at);
-"""
 
 
 def utcnow() -> str:
@@ -50,11 +17,6 @@ def connect(db_path: Path) -> sqlite3.Connection:
     conn.execute("PRAGMA foreign_keys = ON")   # per-connection pragma, not in DDL
     conn.row_factory = sqlite3.Row
     return conn
-
-
-def init_db(conn: sqlite3.Connection) -> None:
-    conn.executescript(SCHEMA)
-    conn.commit()
 
 
 def create_run(conn, *, suite: str, model_id: str, config_json: str,
