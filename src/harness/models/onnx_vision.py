@@ -48,3 +48,11 @@ class OnnxVisionModel:
             raise ModelError(f"model produced class index {idx} but labels file has "
                              f"{len(self.labels)} entries")
         return Prediction(self.labels[idx], float(probs[idx]), {"top_index": idx})
+
+
+from . import VISION_ADAPTERS  # noqa: E402  (defined before this module is imported)
+
+
+@VISION_ADAPTERS.register("onnx")
+def _build_onnx(mc: ModelConfig):
+    return OnnxVisionModel(mc)

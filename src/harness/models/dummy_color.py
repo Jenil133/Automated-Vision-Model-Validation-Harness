@@ -23,3 +23,11 @@ class DummyColorModel:
         total = float(means.sum())
         score = float(means[idx] / total) if total > 0 else 0.0   # channel share in (0,1]
         return Prediction(self.LABELS[idx], score, {"channel_means": means.tolist()})
+
+
+from . import VISION_ADAPTERS  # noqa: E402  (defined before this module is imported)
+
+
+@VISION_ADAPTERS.register("dummy_color")
+def _build_dummy(mc):
+    return DummyColorModel()
