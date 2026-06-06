@@ -1,0 +1,12 @@
+{"id": "q001", "prompt": "What is 7 + 5? Reply with only the number.", "expected": "12", "match": "exact"}
+{"id": "q002", "prompt": "What is the capital of France? Reply with only the city name.", "expected": "paris", "match": "exact"}
+{"id": "q003", "prompt": "What is 9 * 6? Reply with only the number.", "expected": "54", "match": "exact"}
+{"id": "q004", "prompt": "Spell the word 'cat' backwards. Reply with only the reversed word.", "expected": "tac", "match": "exact"}
+{"id": "q005", "prompt": "What is the capital of Japan? Reply with only the city name.", "expected": "tokyo", "match": "exact"}
+{"id": "q006", "prompt": "Name the largest planet in our solar system.", "expected": "jupiter", "match": "contains"}
+{"id": "q007", "prompt": "What gas do plants primarily absorb during photosynthesis?", "expected": "carbon dioxide", "match": "contains"}
+{"id": "q008", "prompt": "Who wrote the play Romeo and Juliet? Reply with the author's name.", "expected": "shakespeare", "match": "contains"}
+{"id": "q009", "prompt": "What is the chemical symbol for gold? Reply with only the symbol.", "expected": "^au$", "match": "regex"}
+{"id": "q010", "prompt": "How many days are in a leap year? Reply with only the number.", "expected": "^366$", "match": "regex"}
+{"id": "q011", "prompt": "What is 15% of 200? Reply with only the number.", "expected": "30", "match": "numeric"}
+{"id": "q012", "prompt": "Reply with exactly this JSON object and nothing else: {\"status\": \"ok\", \"code\": 200}", "expected": "{\"status\": \"ok\"}", "match": "json_subset"}

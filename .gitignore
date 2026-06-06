@@ -4,7 +4,10 @@ __pycache__/
 .env
 harness.db
 artifacts/
-data/
+# generated data stays untracked; the checked-in prompt set is source. Order matters.
+!data/
+data/*
+!data/prompts/
 .pytest_cache/
 dist/
 *.egg-info/
