@@ -14,5 +14,10 @@ def project(tmp_path, monkeypatch):
     (tmp_path / "configs" / "default.yaml").write_text((src / "default.yaml").read_text())
     (tmp_path / "configs" / "suites" / "vision_smoke.yaml").write_text(
         (src / "suites" / "vision_smoke.yaml").read_text())
+    (tmp_path / "configs" / "suites" / "llm_smoke.yaml").write_text(
+        (src / "suites" / "llm_smoke.yaml").read_text())
+    (tmp_path / "data" / "prompts").mkdir(parents=True)
+    (tmp_path / "data" / "prompts" / "llm_smoke.jsonl").write_text(
+        (src.parent / "data" / "prompts" / "llm_smoke.jsonl").read_text())
     generate_dataset(tmp_path / "data" / "samples", n=12, mislabel_rate=0.0, seed=7)
     return tmp_path

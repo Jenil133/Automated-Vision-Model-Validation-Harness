@@ -1,0 +1,22 @@
+# configs/suites/llm_smoke.yaml — LLM evaluation suite (OpenAI-compatible endpoint)
+name: llm_smoke
+kind: llm
+model:
+  adapter: openai_compat
+  model_id: gpt-4o-mini                       # any model your endpoint serves
+  base_url: ${LLM_BASE_URL:-https://api.openai.com/v1}
+  temperature: 0.0
+  max_tokens: 64
+  timeout_s: 30
+dataset:
+  prompts_jsonl: data/prompts/llm_smoke.jsonl
+repeats: 3
+concurrency: 8
+rate_limit_rps: 4
+cache: true
+thresholds:
+  min_accuracy: 0.90
+  max_accuracy_drop: 0.02
+  alpha: 0.05
+  max_psi: 0.25
+  min_consistency: 0.80
