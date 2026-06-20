@@ -1,0 +1,13 @@
+line-length = 100
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[lint.per-file-ignores]
+# Facades re-export names (F401) and register-on-import packages need late imports (E402).
+"src/harness/db/__init__.py" = ["F401"]
+"src/harness/models/__init__.py" = ["F401", "E402"]
+"src/harness/grading/__init__.py" = ["F401", "E402"]
+# typer.Option/Argument in defaults is the framework's documented idiom.
+"src/harness/cli.py" = ["B008"]

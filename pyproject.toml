@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "vision-eval-harness"
-version = "0.1.0"
+version = "1.0.0"
 description = "Automated validation harness for vision models and LLM integrations"
 requires-python = ">=3.11"
 dependencies = [
@@ -17,13 +17,27 @@ dependencies = [
     "rich>=13.7",
     "httpx>=0.27",
     "scipy>=1.11",
+    "jinja2>=3.1",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.2"]
+dev = ["pytest>=8.2", "ruff>=0.4", "mypy>=1.10", "hypothesis>=6.100", "types-PyYAML"]
 
 [project.scripts]
 harness = "harness.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/harness"]
+# NOTE: no force-include for report/templates — hatchling already packages
+# non-Python files under the package dir, and force-include would add them twice
+# (ValueError: second file at the same path) breaking `pip install .`.
+
+[tool.mypy]
+python_version = "3.11"
+disallow_untyped_defs = true
+warn_unused_ignores = true
+no_implicit_optional = true
+
+[[tool.mypy.overrides]]
+module = ["scipy.*", "onnxruntime.*", "PIL.*"]
+ignore_missing_imports = true
