@@ -5,7 +5,8 @@ from harness.db.migrations import _BASELINE, MIGRATIONS
 
 ALL_VERSIONS = [m.version for m in MIGRATIONS]
 TABLES = ("runs", "results", "metrics", "transcripts", "ingest_manifest",
-          "transcript_quarantine", "llm_cache", "schema_migrations")
+          "transcript_quarantine", "llm_cache", "schema_migrations",
+          "baselines", "gate_decisions", "baseline_history", "run_events")
 
 
 def _tables(conn):
@@ -15,7 +16,7 @@ def _tables(conn):
 
 def test_fresh_db_applies_all(tmp_path):
     conn = db.connect(tmp_path / "fresh.db")
-    assert db.migrate(conn) == ALL_VERSIONS == [1, 2, 3, 4, 5]
+    assert db.migrate(conn) == ALL_VERSIONS == list(range(1, 10))
     assert set(TABLES) <= _tables(conn)
     conn.close()
 
@@ -32,7 +33,7 @@ def test_phase1_db_adopts_without_touching_rows(tmp_path):
     conn.close()
 
     conn = db.connect(path)
-    assert db.migrate(conn) == [1, 2, 3, 4, 5]   # 0001 is idempotent -> adopt is a no-op
+    assert db.migrate(conn) == ALL_VERSIONS      # 0001 is idempotent -> adopt is a no-op
     assert conn.execute("SELECT COUNT(*) FROM runs").fetchone()[0] == 1
     assert db.migrate(conn) == []                # re-run is a no-op
     conn.close()

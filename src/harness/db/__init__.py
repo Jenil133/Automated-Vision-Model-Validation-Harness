@@ -5,8 +5,33 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from .core import (connect, create_run, find_runs, finish_run, get_metrics, get_run,
-                   insert_results, latest_run, list_runs, upsert_metric, utcnow)
+from .core import (
+    add_baseline_history,
+    baseline_history,
+    connect,
+    create_run,
+    find_runs,
+    finish_run,
+    get_baseline,
+    get_correct_map,
+    get_latencies,
+    get_metrics,
+    get_results_for_export,
+    get_run,
+    get_scores,
+    insert_event,
+    insert_gate_decision,
+    insert_results,
+    latest_gate_decision,
+    latest_run,
+    list_events,
+    list_runs,
+    runs_for_trend,
+    set_baseline,
+    upsert_metric,
+    utcnow,
+    worst_samples,
+)
 from .migrations import MIGRATIONS, migrate, status
 
 

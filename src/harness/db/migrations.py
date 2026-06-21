@@ -101,13 +101,68 @@ _LLM_CACHE = (
 )""",
 )
 
-# Append-only: Phase 3 extends this tuple with versions 0006+.
+_BASELINES = (
+    """CREATE TABLE IF NOT EXISTS baselines (
+    suite       TEXT NOT NULL,
+    model_id    TEXT NOT NULL,
+    run_id      TEXT NOT NULL REFERENCES runs(id),
+    promoted_at TEXT NOT NULL,
+    checksum    TEXT,                      -- filled on export/import; NULL after bare promote
+    PRIMARY KEY (suite, model_id)         -- one LIVE baseline per (suite, model)
+)""",
+)
+
+_GATE_DECISIONS = (
+    """CREATE TABLE IF NOT EXISTS gate_decisions (
+    id            TEXT PRIMARY KEY,        -- uuid4 hex
+    created_at    TEXT NOT NULL,
+    suite         TEXT NOT NULL,
+    candidate_run TEXT NOT NULL REFERENCES runs(id),
+    baseline_run  TEXT REFERENCES runs(id),   -- NULL: gated without a baseline
+    passed        INTEGER NOT NULL,           -- 1 pass, 0 fail
+    policy_json   TEXT NOT NULL,              -- the policy that was evaluated (audit)
+    report_json   TEXT NOT NULL               -- full GateReport serialization
+)""",
+    "CREATE INDEX IF NOT EXISTS idx_gate_candidate ON gate_decisions "
+    "(candidate_run, created_at)",
+)
+
+_BASELINE_HISTORY = (
+    """CREATE TABLE IF NOT EXISTS baseline_history (
+    id         TEXT PRIMARY KEY,           -- uuid4 hex
+    suite      TEXT NOT NULL,
+    model_id   TEXT NOT NULL,
+    run_id     TEXT NOT NULL,
+    action     TEXT NOT NULL,              -- promote | rollback | import
+    created_at TEXT NOT NULL
+)""",
+    "CREATE INDEX IF NOT EXISTS idx_bhist ON baseline_history (suite, model_id, created_at)",
+)
+
+_RUN_EVENTS = (
+    """CREATE TABLE IF NOT EXISTS run_events (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts           TEXT NOT NULL,
+    run_id       TEXT,                     -- NULL for non-run events (e.g. ingest)
+    level        TEXT NOT NULL,            -- debug | info | warning | error
+    event        TEXT NOT NULL,            -- run_started | run_finished | file_ingested |
+                                           -- gate_decided | span
+    payload_json TEXT NOT NULL
+)""",
+    "CREATE INDEX IF NOT EXISTS idx_events_run ON run_events (run_id, id)",
+)
+
+# Append-only.
 MIGRATIONS: tuple[Migration, ...] = (
     Migration(1, "baseline_schema", _BASELINE),
     Migration(2, "transcripts", _TRANSCRIPTS),
     Migration(3, "ingest_manifest", _INGEST_MANIFEST),
     Migration(4, "transcript_quarantine", _QUARANTINE),
     Migration(5, "llm_cache", _LLM_CACHE),
+    Migration(6, "baselines", _BASELINES),
+    Migration(7, "gate_decisions", _GATE_DECISIONS),
+    Migration(8, "baseline_history", _BASELINE_HISTORY),
+    Migration(9, "run_events", _RUN_EVENTS),
 )
 
 
