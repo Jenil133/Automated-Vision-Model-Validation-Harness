@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from collections import defaultdict
 from time import perf_counter
+from typing import Any
 
 import numpy as np
 
@@ -13,9 +14,10 @@ from ..errors import ConfigError
 from ..metrics.accuracy import accuracy
 from ..metrics.consistency import modal_agreement, normalized_entropy
 from ..models import VISION_ADAPTERS
+from ..obs.events import emit
 
 
-def build_vision_model(mc: ModelConfig):
+def build_vision_model(mc: ModelConfig) -> Any:
     return VISION_ADAPTERS.get(mc.adapter)(mc)
 
 
@@ -33,7 +35,10 @@ def run_vision_suite(hcfg: HarnessConfig, suite: SuiteConfig, *,
         samples = samples[:limit]
     run_id = db.create_run(conn, suite=suite.name, model_id=model.model_id,
                            config_json=suite.model_dump_json(), git_sha=git_sha)
-    t0, rows, n_errors = perf_counter(), [], 0
+    emit(conn, "run_started", run_id=run_id, suite=suite.name, kind="vision",
+         n_samples=len(samples))
+    rows: list[tuple] = []
+    t0, n_errors = perf_counter(), 0
     # Repeat passes exist to DETECT nondeterminism; they vote into consistency_*
     # but are never stored in results (PK is (run_id, sample_id)) — unlike LLM
     # repeats, which are the artifact itself.
@@ -76,8 +81,12 @@ def run_vision_suite(hcfg: HarnessConfig, suite: SuiteConfig, *,
             db.upsert_metric(conn, run_id, "consistency_rate", modal_agreement(votes))
             db.upsert_metric(conn, run_id, "consistency_entropy", normalized_entropy(votes))
         db.finish_run(conn, run_id, "completed", perf_counter() - t0)
+        emit(conn, "run_finished", run_id=run_id, status="completed",
+             duration_s=round(perf_counter() - t0, 3))
     except Exception:
         db.finish_run(conn, run_id, "failed", perf_counter() - t0)
+        emit(conn, "run_finished", run_id=run_id, level="error", status="failed",
+             duration_s=round(perf_counter() - t0, 3))
         raise
     finally:
         conn.close()

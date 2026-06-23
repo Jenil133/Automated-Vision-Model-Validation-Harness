@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+from collections.abc import Iterable, Iterator
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,6 +14,7 @@ from time import perf_counter
 
 from .. import db
 from ..errors import HarnessError
+from ..obs.events import emit
 from .schema import parse_batch, read_jsonl_lines
 
 
@@ -34,12 +36,13 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def _chunks(lines: list[str], chunk: int = 2000):
+def _chunks(lines: list[str], chunk: int = 2000) -> Iterator[tuple[int, list[str]]]:
     for i in range(0, len(lines), chunk):
         yield i + 1, lines[i:i + chunk]
 
 
-def ingest_files(db_path, paths, *, workers: int = 0, force: bool = False) -> IngestStats:
+def ingest_files(db_path: Path | str, paths: Iterable[Path | str], *,
+                 workers: int = 0, force: bool = False) -> IngestStats:
     w = workers or os.cpu_count() or 1
     conn = db.connect(db_path)
     db.init_db(conn)   # idempotent; ingest before init-db must not crash
@@ -98,6 +101,8 @@ def ingest_files(db_path, paths, *, workers: int = 0, force: bool = False) -> In
                              "finished_at = ? WHERE source_file = ?", (db.utcnow(), src))
                 conn.commit()
                 raise HarnessError(f"ingest failed for {src}: {exc}") from exc
+            emit(conn, "file_ingested", source_file=src, rows=len(ok_rows),
+                 quarantined=len(bad_rows))
             processed += 1
             rows_total += len(ok_rows)
             quar_total += len(bad_rows)

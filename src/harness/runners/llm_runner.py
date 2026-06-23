@@ -9,11 +9,12 @@ import json
 from collections import defaultdict
 from time import perf_counter
 
+import httpx
 import numpy as np
 
 from .. import db
 from ..config import HarnessConfig, SuiteConfig
-from ..datasets import load_prompt_dataset
+from ..datasets import PromptSample, load_prompt_dataset
 from ..errors import ConfigError, ModelError
 from ..grading import grade
 from ..metrics.accuracy import accuracy
@@ -21,10 +22,13 @@ from ..metrics.consistency import modal_agreement, normalized_entropy
 from ..models.llm.cache import ResponseCache, cache_key
 from ..models.llm.client import AsyncLLMClient
 from ..models.llm.rate_limiter import NullLimiter, TokenBucket
+from ..obs.events import emit
 
 
-def run_llm_suite(hcfg: HarnessConfig, suite: SuiteConfig, *, limit=None, git_sha=None,
-                  transport=None, use_cache: bool | None = None) -> str:
+def run_llm_suite(hcfg: HarnessConfig, suite: SuiteConfig, *,
+                  limit: int | None = None, git_sha: str | None = None,
+                  transport: httpx.AsyncBaseTransport | None = None,
+                  use_cache: bool | None = None) -> str:
     if limit is not None and limit < 1:
         raise ConfigError(f"limit must be >= 1, got {limit}")
     return asyncio.run(_run(hcfg, suite, limit=limit, git_sha=git_sha,
@@ -32,7 +36,9 @@ def run_llm_suite(hcfg: HarnessConfig, suite: SuiteConfig, *, limit=None, git_sh
                             use_cache=suite.cache if use_cache is None else use_cache))
 
 
-async def _run(hcfg, suite, *, limit, git_sha, transport, use_cache) -> str:
+async def _run(hcfg: HarnessConfig, suite: SuiteConfig, *, limit: int | None,
+               git_sha: str | None, transport: httpx.AsyncBaseTransport | None,
+               use_cache: bool) -> str:
     prompts = load_prompt_dataset(suite.dataset)[: limit or None]
     client = AsyncLLMClient(suite.model, transport=transport)
     conn = db.connect(hcfg.db_path)
@@ -42,10 +48,12 @@ async def _run(hcfg, suite, *, limit, git_sha, transport, use_cache) -> str:
     sem = asyncio.Semaphore(suite.concurrency)
     run_id = db.create_run(conn, suite=suite.name, model_id=suite.model.model_id,
                            config_json=suite.model_dump_json(), git_sha=git_sha)
+    emit(conn, "run_started", run_id=run_id, suite=suite.name, kind="llm",
+         n_prompts=len(prompts), repeats=suite.repeats)
     hits = 0
     cached_sids: set[str] = set()   # excluded from latency metrics: no model call happened
 
-    async def one(p, rep):
+    async def one(p: PromptSample, rep: int) -> tuple:
         nonlocal hits
         sid = f"{p.id}#r{rep}"
         key = cache_key(model_id=suite.model.model_id, base_url=client.base_url,
@@ -106,8 +114,12 @@ async def _run(hcfg, suite, *, limit, git_sha, transport, use_cache) -> str:
         }.items():
             db.upsert_metric(conn, run_id, name, value)
         db.finish_run(conn, run_id, "completed", perf_counter() - t0)
+        emit(conn, "run_finished", run_id=run_id, status="completed",
+             duration_s=round(perf_counter() - t0, 3))
     except Exception:
         db.finish_run(conn, run_id, "failed", perf_counter() - t0)
+        emit(conn, "run_finished", run_id=run_id, level="error", status="failed",
+             duration_s=round(perf_counter() - t0, 3))
         raise
     finally:
         await client.aclose()
