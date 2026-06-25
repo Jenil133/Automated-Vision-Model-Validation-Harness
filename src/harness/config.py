@@ -6,7 +6,7 @@ from __future__ import annotations
 import os
 import re
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import yaml
 from pydantic import BaseModel, Field, ValidationError, model_validator
@@ -16,7 +16,7 @@ from .errors import ConfigError
 _ENV_RE = re.compile(r"\$\{([A-Z0-9_]+)(?::-([^}]*))?\}")
 
 
-def interpolate_env(obj, path: str = "root"):
+def interpolate_env(obj: Any, path: str = "root") -> Any:
     """Recursively resolve ${VAR} and ${VAR:-default} in strings loaded from YAML.
     Missing var without default -> ConfigError naming the variable and the key path."""
     if isinstance(obj, dict):
@@ -73,10 +73,11 @@ class SuiteConfig(BaseModel):
     rate_limit_rps: float | None = Field(default=None, gt=0)
     cache: bool = True
     thresholds: Thresholds = Thresholds()
+    gate: dict | None = None    # raw dict; parsed by gate.policy so config stays a leaf
 
     @model_validator(mode="after")
-    def _check_kind(self) -> "SuiteConfig":
-        from .models import VISION_ADAPTERS       # local import: config stays a leaf
+    def _check_kind(self) -> SuiteConfig:
+        from .models import VISION_ADAPTERS  # local import: config stays a leaf
         if self.kind == "vision":
             if self.dataset.images_dir is None or self.dataset.labels_csv is None:
                 raise ValueError("vision suites require dataset.images_dir and dataset.labels_csv")
