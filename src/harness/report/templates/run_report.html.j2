@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Run report — {{ run.id[:12] }}</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto;
+         padding: 0 1rem; color: #1a1a1a; }
+  h1 { font-size: 1.4rem; } h2 { font-size: 1.1rem; margin-top: 2rem; }
+  table { border-collapse: collapse; width: 100%; margin: .8rem 0; }
+  th, td { border: 1px solid #ccc; padding: .35rem .6rem; text-align: left;
+           font-size: .9rem; }
+  th { background: #f4f4f4; }
+  .pass { color: #0a7a2f; font-weight: 600; } .fail { color: #b00020; font-weight: 600; }
+  .info { color: #777; } .badge { display: inline-block; padding: .2rem .6rem;
+  border-radius: 4px; color: #fff; font-weight: 700; }
+  .badge.pass { background: #0a7a2f; } .badge.fail { background: #b00020; }
+  .meta { color: #555; font-size: .9rem; }
+</style>
+</head>
+<body>
+<h1>Run report — {{ run.suite }} / {{ run.id[:12] }}</h1>
+<p class="meta">model {{ run.model_id }} · created {{ run.created_at }} ·
+status {{ run.status }} · duration
+{% if run.duration_s is not none %}{{ "%.2f" | format(run.duration_s) }}s{% else %}—{% endif %}
+{% if run.git_sha %} · git {{ run.git_sha }}{% endif %}</p>
+
+<h2>Metrics</h2>
+<table>
+  <tr><th>name</th><th>value</th></tr>
+  {% for name, value in metrics.items() | sort %}
+  <tr><td>{{ name }}</td><td>{{ "%.6g" | format(value) }}</td></tr>
+  {% endfor %}
+</table>
+
+{% if gate %}
+<h2>Gate
+  <span class="badge {{ 'pass' if gate.passed else 'fail' }}">
+    {{ 'PASSED' if gate.passed else 'FAILED' }}</span>
+</h2>
+<table>
+  <tr><th>check</th><th>verdict</th><th>value</th><th>threshold</th><th>detail</th></tr>
+  {% for c in gate.checks %}
+  <tr{% if c.informational %} class="info"{% endif %}>
+    <td>{{ c.name }}</td>
+    <td class="{{ 'pass' if c.passed else 'fail' }}">
+      {{ 'INFO' if c.informational else ('PASS' if c.passed else 'FAIL') }}</td>
+    <td>{% if c.value is not none %}{{ "%.4f" | format(c.value) }}{% else %}—{% endif %}</td>
+    <td>{% if c.threshold is not none %}{{ "%.4f" | format(c.threshold) }}{% else %}—{% endif %}</td>
+    <td>{{ c.detail }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+{% if latency_svg %}
+<h2>Latency</h2>
+{{ latency_svg | safe }}
+{% endif %}
+
+{% if worst %}
+<h2>Worst samples</h2>
+<table>
+  <tr><th>sample</th><th>expected</th><th>predicted</th><th>correct</th><th>score</th></tr>
+  {% for w in worst %}
+  <tr>
+    <td>{{ w.sample_id }}</td><td>{{ w.expected }}</td><td>{{ w.predicted }}</td>
+    <td>{% if w.correct is none %}error{% else %}{{ w.correct }}{% endif %}</td>
+    <td>{% if w.score is not none %}{{ "%.4f" | format(w.score) }}{% else %}—{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trend — {{ suite }}</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto;
+         padding: 0 1rem; color: #1a1a1a; }
+  h1 { font-size: 1.4rem; } h2 { font-size: 1.1rem; margin-top: 2rem; }
+  table { border-collapse: collapse; width: 100%; margin: .8rem 0; }
+  th, td { border: 1px solid #ccc; padding: .35rem .6rem; text-align: left;
+           font-size: .9rem; }
+  th { background: #f4f4f4; }
+  .pass { color: #0a7a2f; font-weight: 600; } .fail { color: #b00020; font-weight: 600; }
+  .none { color: #999; }
+</style>
+</head>
+<body>
+<h1>Trend — {{ suite }} (last {{ points | length }} runs)</h1>
+
+<h2>Accuracy</h2>
+{{ accuracy_svg | safe }}
+
+<h2>p95 latency</h2>
+{{ p95_svg | safe }}
+
+<h2>Runs</h2>
+<table>
+  <tr><th>date</th><th>run</th><th>accuracy</th><th>p95 (ms)</th><th>gate</th></tr>
+  {% for p in points %}
+  <tr>
+    <td>{{ p.date }}</td><td>{{ p.id[:12] }}</td>
+    <td>{% if p.accuracy is not none %}{{ "%.4f" | format(p.accuracy) }}{% else %}—{% endif %}</td>
+    <td>{% if p.p95 is not none %}{{ "%.1f" | format(p.p95) }}{% else %}—{% endif %}</td>
+    <td class="{{ p.gate }}">{{ p.gate }}</td>
+  </tr>
+  {% endfor %}
+</table>
+</body>
+</html>
