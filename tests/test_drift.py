@@ -1,8 +1,7 @@
 import numpy as np
 
 from harness import db
-from harness.metrics.drift import (MIN_N, chi2_pvalue, ks_pvalue, psi,
-                                   transcript_latency_drift)
+from harness.metrics.drift import MIN_N, chi2_pvalue, ks_pvalue, psi, transcript_latency_drift
 
 rng = np.random.default_rng(42)
 

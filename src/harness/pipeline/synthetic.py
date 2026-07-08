@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 import random
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 _MODELS = ("model-a", "model-b")
@@ -13,8 +13,8 @@ _WORDS = ("the", "model", "replied", "with", "a", "short", "answer", "about", "t
           "query", "context", "tokens", "stream", "latency", "cache", "result",
           "summary", "detail", "input", "output")
 
-_BASE_TS = datetime(2026, 1, 1, tzinfo=timezone.utc)
-_DRIFT_TS = datetime(2026, 2, 1, tzinfo=timezone.utc)
+_BASE_TS = datetime(2026, 1, 1, tzinfo=UTC)
+_DRIFT_TS = datetime(2026, 2, 1, tzinfo=UTC)
 
 
 def _malformed(kind: int, ts: str) -> str:

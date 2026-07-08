@@ -9,7 +9,8 @@ import numpy as np
 
 
 def transcript_stats(conn: sqlite3.Connection, since: str | None = None) -> list[dict]:
-    where, params = "", ()
+    where = ""
+    params: tuple = ()
     if since is not None:
         where, params = "AND ts >= ?", (since,)
     models = [r[0] for r in conn.execute(

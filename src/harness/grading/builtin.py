@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from typing import Any
 
 from . import GRADERS
 
@@ -40,7 +41,7 @@ def _numeric(expected: str, actual: str) -> bool:
     return math.isclose(float(m.group()), float(expected), rel_tol=1e-6, abs_tol=1e-9)
 
 
-def _is_subset(exp, act) -> bool:
+def _is_subset(exp: Any, act: Any) -> bool:
     if isinstance(exp, dict):
         return isinstance(act, dict) and all(k in act and _is_subset(v, act[k])
                                              for k, v in exp.items())

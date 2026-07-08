@@ -12,7 +12,8 @@ MIN_N = 20      # importable — the Phase 3 gate reuses it
 PSI_BINS = 10
 
 
-def psi(reference, current, bins: int = PSI_BINS, eps: float = 1e-6) -> float:
+def psi(reference: list[float] | np.ndarray, current: list[float] | np.ndarray,
+        bins: int = PSI_BINS, eps: float = 1e-6) -> float:
     """Population Stability Index. Quantile bins FROM THE REFERENCE; edges
     np.unique-collapsed; <3 distinct edges -> 0.0 (near-constant reference: not
     enough variation to bin). Proportions clipped to eps to avoid log blowups.
@@ -30,7 +31,8 @@ def psi(reference, current, bins: int = PSI_BINS, eps: float = 1e-6) -> float:
     return float(np.sum((r - c) * np.log(r / c)))
 
 
-def ks_pvalue(reference, current) -> float:
+def ks_pvalue(reference: list[float] | np.ndarray,
+              current: list[float] | np.ndarray) -> float:
     return float(sps.ks_2samp(reference, current).pvalue)
 
 

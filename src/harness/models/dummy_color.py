@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from ..config import ModelConfig
 from .base import Prediction
 
 
@@ -29,5 +30,5 @@ from . import VISION_ADAPTERS  # noqa: E402  (defined before this module is impo
 
 
 @VISION_ADAPTERS.register("dummy_color")
-def _build_dummy(mc):
+def _build_dummy(mc: ModelConfig) -> DummyColorModel:
     return DummyColorModel()

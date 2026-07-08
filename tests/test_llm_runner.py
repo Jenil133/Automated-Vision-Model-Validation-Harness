@@ -3,7 +3,6 @@ work with AsyncClient); a call counter proves when the network was (not) hit."""
 import json
 
 import httpx
-import pytest
 
 from harness import db
 from harness.config import DatasetConfig, HarnessConfig, ModelConfig, SuiteConfig

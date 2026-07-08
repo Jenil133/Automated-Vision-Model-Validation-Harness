@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import os
 import statistics
+from collections.abc import Iterable
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from time import perf_counter
@@ -13,7 +14,8 @@ from ..errors import HarnessError
 from .schema import parse_batch, read_jsonl_lines
 
 
-def _load_batches(paths, chunk: int = 2000):
+def _load_batches(paths: Iterable[Path | str],
+                  chunk: int = 2000) -> tuple[list[tuple[str, int, list[str]]], int]:
     batches, total_lines = [], 0
     for p in paths:
         path = Path(p)
@@ -26,18 +28,19 @@ def _load_batches(paths, chunk: int = 2000):
     return batches, total_lines
 
 
-def benchmark(paths, *, workers: int = 0, repetitions: int = 3, warmup: int = 1) -> dict:
+def benchmark(paths: Iterable[Path | str], *, workers: int = 0,
+              repetitions: int = 3, warmup: int = 1) -> dict:
     w = workers or os.cpu_count() or 1
     batches, total_lines = _load_batches(paths)
 
-    def serial_pass():
+    def serial_pass() -> list:
         return [parse_batch(b) for b in batches]
 
     # ONE executor for every parallel pass: pool spawn + per-worker module import are
     # one-time costs the warmup absorbs; timing them per-pass would measure process
     # startup, not parsing (the same reason the serial side gets a page-cache warmup).
     with ProcessPoolExecutor(max_workers=w) as ex:
-        def parallel_pass():
+        def parallel_pass() -> list:
             return list(ex.map(parse_batch, batches))
 
         results = serial_pass()          # counts + page-cache warmup (always run once)

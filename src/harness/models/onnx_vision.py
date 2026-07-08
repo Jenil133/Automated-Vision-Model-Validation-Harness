@@ -6,9 +6,9 @@ import numpy as np
 import onnxruntime as ort
 from PIL import Image
 
-from .base import Prediction
 from ..config import ModelConfig
 from ..errors import ModelError
+from .base import Prediction
 
 _IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 _IMAGENET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
@@ -27,8 +27,8 @@ class OnnxVisionModel:
             raise ModelError(f"labels_path missing or not found: {cfg.labels_path}")
         self.model_id = cfg.model_id
         self.input_size = cfg.input_size
-        self.labels = [l.strip().lower() for l in
-                       cfg.labels_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+        self.labels = [ln.strip().lower() for ln in
+                       cfg.labels_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
         self.session = ort.InferenceSession(str(cfg.onnx_path),
                                             providers=["CPUExecutionProvider"])
         self.input_name = self.session.get_inputs()[0].name  # never hardcode input names
@@ -54,5 +54,5 @@ from . import VISION_ADAPTERS  # noqa: E402  (defined before this module is impo
 
 
 @VISION_ADAPTERS.register("onnx")
-def _build_onnx(mc: ModelConfig):
+def _build_onnx(mc: ModelConfig) -> OnnxVisionModel:
     return OnnxVisionModel(mc)

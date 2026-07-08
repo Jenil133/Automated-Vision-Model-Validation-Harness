@@ -6,12 +6,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from pathlib import Path
 
 REQUIRED = ("ts", "role", "model", "content")
 
 
-def read_jsonl_lines(path) -> list[str]:
+def read_jsonl_lines(path: Path) -> list[str]:
     """Split on '\\n' ONLY — str.splitlines() also splits on U+2028/U+2029/NEL,
     which are legal raw inside JSON strings (real JSONL writers emit them via
     ensure_ascii=False); splitting there destroys valid records and shifts every
@@ -24,14 +25,14 @@ def read_jsonl_lines(path) -> list[str]:
 
 
 def _utcnow() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 def _line_id(source_file: str, line_no: int) -> str:
     return hashlib.sha1(f"{source_file}:{line_no}".encode()).hexdigest()
 
 
-def parse_line(line: str, source_file: str, line_no: int):
+def parse_line(line: str, source_file: str, line_no: int) -> tuple[str, object]:
     """-> ("ok", row_tuple) | ("bad", reason). Row tuple matches transcripts columns."""
     try:
         obj = json.loads(line)
@@ -67,7 +68,7 @@ def parse_line(line: str, source_file: str, line_no: int):
     return ("ok", row)
 
 
-def parse_batch(args):
+def parse_batch(args: tuple[str, int, list[str]]) -> tuple[list, list]:
     """MODULE-LEVEL worker: args = (source_file, start_line_no, lines).
     Returns (ok_rows, bad_rows); bad rows carry the quarantine tuple. Empty lines
     are skipped silently."""
