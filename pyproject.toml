@@ -33,7 +33,9 @@ packages = ["src/harness"]
 # (ValueError: second file at the same path) breaking `pip install .`.
 
 [tool.mypy]
-python_version = "3.11"
+# No python_version pin: each CI leg checks under its own interpreter. Pinning 3.11
+# makes mypy parse installed stubs with 3.11 grammar, and numpy 2.3's stubs use
+# PEP 695 `type` statements -> blocking syntax error on the 3.12 leg.
 disallow_untyped_defs = true
 warn_unused_ignores = true
 no_implicit_optional = true
