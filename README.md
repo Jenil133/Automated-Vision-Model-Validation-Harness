@@ -8,6 +8,16 @@
 
 **A statistical release gate for ML models — CI for model quality.**
 
+> ### 🔗 [Live demo →](https://jenil133.github.io/Automated-Vision-Model-Validation-Harness/)
+> Real artifacts rendered by the harness in CI on the latest commit:
+> a [🟢 passing gate report](https://jenil133.github.io/Automated-Vision-Model-Validation-Harness/report-pass.html),
+> a [🔴 failing gate report](https://jenil133.github.io/Automated-Vision-Model-Validation-Harness/report-fail.html)
+> (deliberately sabotaged run — the gate blocks it with exit 1),
+> the [📈 trend chart](https://jenil133.github.io/Automated-Vision-Model-Validation-Harness/trend.html)
+> with gate-colored markers, and the
+> [machine-readable gate JSON](https://jenil133.github.io/Automated-Vision-Model-Validation-Harness/gate-fail.json).
+> Rebuilt on every push by the [pages workflow](.github/workflows/pages.yml).
+
 `vision-eval-harness` audits machine-learning model quality the way CI audits code. It runs
 evaluation suites against local vision classifiers and LLM endpoints, computes accuracy /
 consistency / drift metrics, ingests large inference logs through a parallel ETL pipeline, and

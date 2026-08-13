@@ -1,0 +1,68 @@
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-demo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: pip install -e .
+      - name: Run the demo flow (offline, seeded, deterministic)
+        run: |
+          harness db migrate
+          harness init-data --seed 42
+          harness run --suite vision_smoke
+          harness baseline promote latest --suite vision_smoke
+          harness run --suite vision_smoke
+          harness gate --suite vision_smoke || true
+          harness report run latest --suite vision_smoke
+          PASS_REPORT=$(ls -t artifacts/report-*.html | head -1)
+          PASS_GATE=$(ls -t artifacts/gate-*.json | head -1)
+
+          # Manufacture the regression: brightness 3.0 saturates channels,
+          # flipping the dummy model's argmax -> the gate fails for real.
+          harness init-data --seed 42 --brightness 3.0
+          harness run --suite vision_smoke
+          harness gate --suite vision_smoke || true
+          harness report run latest --suite vision_smoke
+          FAIL_REPORT=$(ls -t artifacts/report-*.html | head -1)
+          FAIL_GATE=$(ls -t artifacts/gate-*.json | head -1)
+          harness report trend --suite vision_smoke
+
+          mkdir -p _site
+          cp docs/index.html _site/index.html
+          cp "$PASS_REPORT" _site/report-pass.html
+          cp "$FAIL_REPORT" _site/report-fail.html
+          cp "$PASS_GATE" _site/gate-pass.json
+          cp "$FAIL_GATE" _site/gate-fail.json
+          cp artifacts/trend-vision_smoke.html _site/trend.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build-demo
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

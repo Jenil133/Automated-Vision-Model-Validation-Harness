@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vision-eval-harness — live demo</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    max-width: 880px; margin: 0 auto; padding: 48px 24px; line-height: 1.6;
+    background: #fafafa; color: #1a1a1a;
+  }
+  @media (prefers-color-scheme: dark) {
+    body { background: #101216; color: #e6e6e6; }
+    .card { background: #181c22 !important; border-color: #2a2f38 !important; }
+    a.card:hover { border-color: #4c8dff !important; }
+    .muted { color: #9aa4b2 !important; }
+    code { background: #232936 !important; }
+  }
+  h1 { margin: 0 0 4px; font-size: 1.9rem; }
+  .muted { color: #5b6470; margin: 0 0 32px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  a.card {
+    display: block; text-decoration: none; color: inherit;
+    background: #fff; border: 1px solid #e2e5ea; border-radius: 10px;
+    padding: 20px 22px; transition: border-color .15s, transform .15s;
+  }
+  a.card:hover { border-color: #2563eb; transform: translateY(-2px); }
+  .tag { display: inline-block; font-size: .75rem; font-weight: 700; letter-spacing: .04em;
+         border-radius: 999px; padding: 2px 10px; margin-bottom: 10px; }
+  .pass { background: #d7f2e0; color: #0a7a2f; }
+  .fail { background: #fbdada; color: #b00020; }
+  .info { background: #dde7fb; color: #2456c4; }
+  .card h2 { margin: 0 0 6px; font-size: 1.05rem; }
+  .card p { margin: 0; font-size: .88rem; }
+  code { background: #eef0f3; border-radius: 4px; padding: 1px 6px; font-size: .85em; }
+  footer { margin-top: 40px; font-size: .85rem; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<h1>vision-eval-harness</h1>
+<p class="muted">Live demo — every page below is a real artifact rendered by the harness in CI
+on the latest commit: two seeded evaluation runs, one healthy and one deliberately broken,
+gated statistically.</p>
+
+<div class="grid">
+  <a class="card" href="report-pass.html">
+    <span class="tag pass">GATE PASSED</span>
+    <h2>Passing run report</h2>
+    <p>Candidate matches the promoted baseline — McNemar finds nothing, every check green.
+       Metrics, check table, latency histogram.</p>
+  </a>
+  <a class="card" href="report-fail.html">
+    <span class="tag fail">GATE FAILED</span>
+    <h2>Failing run report</h2>
+    <p>Same model, images saturated with <code>--brightness 3.0</code> — accuracy collapses,
+       the gate blocks with exit&nbsp;1. Worst samples name the damage.</p>
+  </a>
+  <a class="card" href="trend.html">
+    <span class="tag info">TREND</span>
+    <h2>Trend report</h2>
+    <p>Accuracy and p95 latency across runs, with gate-colored markers — the regression is
+       the red dot.</p>
+  </a>
+  <a class="card" href="gate-fail.json">
+    <span class="tag info">MACHINE-READABLE</span>
+    <h2>Gate artifact JSON</h2>
+    <p>The failing decision as downstream tooling sees it: per-check verdicts, values,
+       thresholds, p-values.</p>
+  </a>
+</div>
+
+<footer class="muted">
+  Rebuilt on every push by <a href="https://github.com/Jenil133/Automated-Vision-Model-Validation-Harness/actions/workflows/pages.yml">GitHub Actions</a>
+  · <a href="https://github.com/Jenil133/Automated-Vision-Model-Validation-Harness">source repository</a>
+</footer>
+</body>
+</html>
